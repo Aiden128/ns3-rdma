@@ -1,0 +1,72 @@
+# Building and running ns3-rdma on Linux (gcc 13)
+
+This fork (ns-3.17 RoCEv2/RDMA: DCQCN, PFC, ECN, Broadcom switch model) was
+originally written for Windows/VS2015. The notes below cover building and
+running it on a modern Linux toolchain (verified on gcc 13.3.0, Python 2.7.18),
+plus three self-contained RDMA scenarios added under `scratch/`.
+
+## Build
+
+Build only the RDMA dependency closure — building the whole stock ns-3.17 tree
+drags in unrelated modules (lte, wimax, mesh, wifi, ...) that have their own
+gcc-13 incompatibilities and are not used by the RDMA simulator.
+
+```bash
+./waf configure --enable-modules='point-to-point,applications,internet,network,core,mobility,csma,bridge,flow-monitor'
+./waf build
+```
+
+Expected: `'build' finished successfully`, 0 errors, with the RDMA libraries
+`libns3.18-point-to-point-*.so` (Qbb*) and `libns3.18-network-*.so` (Broadcom
+switch / BEgressQueue) produced.
+
+### What was changed to build on Linux
+
+| File | Change |
+|------|--------|
+| `wscript` | Load `waflib.extras.compat15`; add a `pkg_check_modules` `@conf` shim mapping to `check_cfg` (waf 1.7.11 compatibility). |
+| `src/core/wscript` | Register the `hash*` sources/headers missing from this fork. |
+| `waf-tools/cflags.py` | Drop `-Werror` from default flags — nearly every failure was a benign warning (`format-overflow`, `overloaded-virtual`, `deprecated-copy`) made fatal. |
+| `src/core/model/log.{h,cc}` | `ParameterLogger` no longer derives from `std::ostream`; the base made a temporary match C++11's free `operator<<(ostream&&, const T&)`, ambiguous with the member template under gcc 13. |
+| `examples/*` | Stock examples referencing APIs absent from this fork (`TcpWestwood`, `GnuplotHelper`, `HtWifiMacHelper`, Ipv6 `SetForwarding`, ...) are disabled; not part of the RDMA build. |
+
+No RDMA logic (qbb / broadcom / DCQCN) was modified.
+
+## RDMA scenarios (`scratch/`)
+
+All scenarios build their topology in code — no external topology/flow/trace
+files (unlike `examples/tutorial/third.cc`). Each enables DCQCN/QCN, PFC and a
+Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
+
+| Program | What it demonstrates | Run |
+|---------|----------------------|-----|
+| `rdma-smoke` | Build/link sanity check for the qbb headers/libs | `./waf --run rdma-smoke` |
+| `rdma-dcqcn-demo` | `host0 — switch — host1` link with DCQCN/PFC/ECN; single flow | `./waf --run rdma-dcqcn-demo` |
+| `rdma-incast` | *N* senders → 1 receiver incast; lossless delivery + aggregate goodput | `./waf --run "rdma-incast --senders=8"` |
+| `rdma-fct` | Per-flow Flow Completion Time / throughput / delay via `FlowMonitor` | `./waf --run "rdma-fct --senders=8"` |
+
+Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
+each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
+
+```
+flow (sender -> rx :dport)  tx     rx     FCT(ms)  thrpt(Mbps)  delay(us)
+sender 0 -> rx :5000        5000   5000   16.305   2497.42      2881.1
+sender 1 -> rx :5001        5000   5000   16.285   2500.42      2881.1
+sender 2 -> rx :5002        5000   5000   16.296   2498.80      2881.4
+sender 3 -> rx :5003        5000   5000   16.304   2497.55      2881.7
+slowest-flow FCT (incast tail) ... 16.305 ms
+```
+
+### Common options
+
+- `--qcn=false` — disable DCQCN/QCN rate control (for comparison).
+- `--senders=N` — number of incast senders (`rdma-incast`, `rdma-fct`).
+- `--lineRate=10Gbps`, `--pktsPerFlow=5000` — link rate / per-flow load.
+
+### Note on the qbb L2 reliability knobs
+
+`L2AckInterval`/`L2ChunkSize` are left at this fork's defaults (0), matching
+`third.cc`. Enabling `L2AckInterval` without a matching `L2ChunkSize` triggers a
+divide-by-zero in the go-back-N path, so the scenarios do not touch it. The
+receiver may print a harmless `shouldn't receive ack` note for the disabled-ack
+path; it does not affect delivery.
