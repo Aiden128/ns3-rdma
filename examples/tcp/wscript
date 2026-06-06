@@ -30,8 +30,11 @@ def build(bld):
 
     obj.source = 'tcp-nsc-comparison.cc'
     
-    obj = bld.create_ns3_program('tcp-variants-comparison',
-                                 ['point-to-point', 'internet', 'applications', 'flow-monitor'])
-
-    obj.source = 'tcp-variants-comparison.cc'
+    # 'tcp-variants-comparison' defaults to and requires TcpWestwood, which is not
+    # present in this VS-ported internet module, so it cannot compile here.
+    # Disabled (stock ns-3 example, unrelated to RDMA).
+    # obj = bld.create_ns3_program('tcp-variants-comparison',
+    #                              ['point-to-point', 'internet', 'applications', 'flow-monitor'])
+    #
+    # obj.source = 'tcp-variants-comparison.cc'
     

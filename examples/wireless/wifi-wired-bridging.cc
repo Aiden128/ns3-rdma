@@ -190,8 +190,11 @@ int main (int argc, char *argv[])
 
   if (writeMobility)
     {
-      AsciiTraceHelper ascii;
-      MobilityHelper::EnableAsciiAll (ascii.CreateFileStream ("wifi-wired-bridging.mob"));
+      // MobilityHelper::EnableAsciiAll takes std::ostream& in this tree, so write
+      // to an ofstream directly rather than via CreateFileStream (Ptr<OutputStreamWrapper>).
+      std::ofstream asciiMob;
+      asciiMob.open ("wifi-wired-bridging.mob");
+      MobilityHelper::EnableAsciiAll (asciiMob);
     }
 
   Simulator::Stop (Seconds (5.0));

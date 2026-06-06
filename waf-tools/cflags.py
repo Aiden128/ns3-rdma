@@ -19,7 +19,11 @@ class GccTraits(CompilerTraits):
 	def __init__(self):
 		super(GccTraits, self).__init__()
 		# cumulative list of warnings per level
-		self.warnings_flags = [['-Wall'], ['-Werror'], ['-Wextra']]
+		# NOTE: -Werror dropped. This ns-3.17-based tree predates gcc 13 and trips
+		# many new (benign) warnings -- format-overflow/-truncation, overloaded-virtual,
+		# deprecated-copy, etc. Keeping -Wall/-Wextra preserves the diagnostics while
+		# letting the legacy code build. (True errors are unaffected.)
+		self.warnings_flags = [['-Wall'], [], ['-Wextra']]
 
 	def get_warnings_flags(self, level):
 		warnings = []

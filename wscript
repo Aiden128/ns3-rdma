@@ -18,6 +18,35 @@ from utils import read_config_file
 from waflib import Utils, Scripting, Configure, Build, Options, TaskGen, Context, Task, Logs, Errors
 from waflib.Errors import WafError
 
+# Backward-compat shim: this repo's sub-wscripts use waf 1.5/1.6 top-level
+# module names (import TaskGen / Options / ...) and APIs (OptionsContext.sub_options).
+# Loading compat15 here (before any opt.recurse) registers those names in
+# sys.modules so the bundled waf 1.7.11 can load the older sub-wscripts.
+from waflib.extras import compat15
+
+# Compat: waf 1.5 exposed ConfigurationContext.pkg_check_modules(var, "pkg [op ver]").
+# waf 1.7 replaced it with check_cfg(...). The repo's config-store/stats wscripts
+# still call the old name, so provide a thin wrapper that maps onto check_cfg.
+from waflib.Configure import conf as _omc_conf
+
+@_omc_conf
+def pkg_check_modules(self, uselib_store, pkg_spec, mandatory=False):
+    parts = pkg_spec.split()
+    kw = dict(package=parts[0], args='--cflags --libs',
+              uselib_store=uselib_store, mandatory=mandatory)
+    if len(parts) >= 3:
+        op, ver = parts[1], parts[2]
+        if op in ('>=', '>'):
+            kw['atleast_version'] = ver
+        elif op in ('=', '=='):
+            kw['exact_version'] = ver
+        elif op in ('<=', '<'):
+            kw['max_version'] = ver
+    try:
+        return self.check_cfg(**kw) is not None
+    except Exception:
+        return False
+
 
 # local modules
 import wutils

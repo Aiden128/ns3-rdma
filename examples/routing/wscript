@@ -29,9 +29,13 @@ def build(bld):
                                   ['point-to-point', 'internet', 'csma'])
     obj.source = 'mixed-global-routing.cc'
 
-    obj = bld.create_ns3_program('simple-routing-ping6',
-      ['csma', 'internet'])
-    obj.source = 'simple-routing-ping6.cc'
+    # 'simple-routing-ping6' uses Ipv6InterfaceContainer::SetForwarding /
+    # SetDefaultRouteInAllNodes, a newer IPv6 helper API absent from this port
+    # (only SetRouter / SetDefaultRoute exist, with different semantics).
+    # Disabled (stock ns-3 example, unrelated to RDMA).
+    # obj = bld.create_ns3_program('simple-routing-ping6',
+    #   ['csma', 'internet'])
+    # obj.source = 'simple-routing-ping6.cc'
 
     obj = bld.create_ns3_program('manet-routing-compare',
                                  ['wifi', 'dsr', 'dsdv', 'aodv', 'olsr', 'internet', 'applications'])

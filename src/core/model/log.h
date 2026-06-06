@@ -398,7 +398,12 @@ private:
   char const *m_name;
 };
 
-class ParameterLogger : public std::ostream
+// NOTE: ParameterLogger intentionally does NOT derive from std::ostream.
+// Deriving from std::ostream made a temporary ParameterLogger also match C++11's
+// free std::operator<<(std::ostream&&, const T&), which is ambiguous with the
+// member template below for pointer operands under gcc 13. All output is forwarded
+// to m_os, so the base class was unused anyway.
+class ParameterLogger
 {
   int m_itemNumber;
   std::ostream &m_os;

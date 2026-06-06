@@ -480,8 +480,8 @@ int main(int argc, char *argv[])
 		fflush(stdout);
 		NetDeviceContainer d = qbb.Install(n.Get(src), n.Get(dst));
 
-		char ipstring[16];
-		sprintf(ipstring, "10.%d.%d.0", i / 254 + 1, i % 254 + 1);
+		char ipstring[32];
+		snprintf(ipstring, sizeof(ipstring), "10.%d.%d.0", i / 254 + 1, i % 254 + 1);
 		ipv4.SetBase(ipstring, "255.255.255.0");
 		ipv4.Assign(d);
 	}

@@ -24,5 +24,8 @@ def build(bld):
     obj = bld.create_ns3_program('sixth', ['core', 'point-to-point', 'internet', 'applications'])
     obj.source = 'sixth.cc'
 
-    obj = bld.create_ns3_program('seventh', ['core', 'stats', 'point-to-point', 'internet', 'applications'])
-    obj.source = 'seventh.cc'
+    # 'seventh' is the stock ns-3 data-collection tutorial. It needs GnuplotHelper /
+    # FileHelper / GnuplotAggregator / FileAggregator, which are absent from this
+    # VS-ported stats module, so it cannot compile here. Disabled (unrelated to RDMA).
+    # obj = bld.create_ns3_program('seventh', ['core', 'stats', 'point-to-point', 'internet', 'applications'])
+    # obj.source = 'seventh.cc'
