@@ -29,7 +29,7 @@ switch / BEgressQueue) produced.
 | `waf-tools/cflags.py` | Drop `-Werror` from default flags — nearly every failure was a benign warning (`format-overflow`, `overloaded-virtual`, `deprecated-copy`) made fatal. |
 | `src/core/model/log.{h,cc}` | `ParameterLogger` no longer derives from `std::ostream`; the base made a temporary match C++11's free `operator<<(ostream&&, const T&)`, ambiguous with the member template under gcc 13. |
 | `examples/*` | Stock examples referencing APIs absent from this fork (`TcpWestwood`, `GnuplotHelper`, `HtWifiMacHelper`, Ipv6 `SetForwarding`, ...) are disabled; not part of the RDMA build. |
-| `src/point-to-point/model/qbb-net-device.cc` | The `"ERROR: shouldn't receive ack"` debug message redirected from `std::cout` to `std::cerr`, so `2>/dev/null` suppresses it as documented. |
+| `src/point-to-point/model/qbb-net-device.cc` | The `"ERROR: shouldn't receive ack"` debug message redirected from `std::cout` to `std::cerr`, so `2>/dev/null` suppresses it as documented. Stale `FlowIdTag` removed before re-tagging at each hop so multi-hop topologies (leaf→spine→leaf) do not assert on duplicate packet tags. |
 
 No RDMA logic (qbb / broadcom / DCQCN) was modified.
 
@@ -48,6 +48,7 @@ Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
 | `rdma-dcqcn-sweep` | ECN-threshold sweep: goodput + FCT + switch buffer occupancy vs (Kmin,Kmax) | `./waf --run "rdma-dcqcn-sweep 2>/dev/null"` |
 | `rdma-mice-elephants` | Short mouse flow injected mid-flight through elephant background load; FCT + goodput | `./waf --run "rdma-mice-elephants 2>/dev/null"` |
 | `rdma-convergence` | DCQCN convergence-time: per-flow throughput sampled every 1 ms; reports first time all flows are within 10% of fair share | `./waf --run "rdma-convergence 2>/dev/null"` |
+| `rdma-fat-tree` | 2-leaf / 1-spine multi-hop fabric; 4 cross-rack flows under 4:1 uplink oversubscription; shows leaf buffer build-up and fair DCQCN rate control | `./waf --run "rdma-fat-tree 2>/dev/null"` |
 
 Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
 each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
@@ -76,6 +77,28 @@ share the link fairly; run with `--qcn=false` to observe elephant fairness degra
   Min possible FCT ...... 0.012 ms
   FCT overhead vs min ... 1.08x
   Elephant aggregate .... 9994.2 Mbps
+```
+
+Example `rdma-fat-tree` output (4 cross-rack flows, 10 Gbps, DCQCN on) shows fair
+2.5 Gbps/flow share on the 10 Gbps uplink and the leaf0 PFC buffer peak:
+
+```
+==== RDMA leaf-spine (2 leaves, 1 spine, 4 cross-rack flows) ====
+  DCQCN ......... ON   link 10Gbps
+  Uplink capacity ............. 10000 Mbps (1 x 10Gbps per leaf)
+  Fair share / flow ........... 2500 Mbps
+
+  flow                tx     rx     FCT(ms)  thrpt(Mbps)  delay(us)
+  ------------------------------------------------------------------
+  h0 -> h4 :5000      5000   5000   16.304   2497.6       2886.8
+  h1 -> h5 :5001      5000   5000   16.306   2497.3       2886.9
+  h2 -> h6 :5002      5000   5000   16.297   2498.7       2887.1
+  h3 -> h7 :5003      5000   5000   16.310   2496.6       2887.5
+  ------------------------------------------------------------------
+  Aggregate throughput ............ 9990.1 Mbps
+  Worst-case flow FCT ............. 16.310 ms
+  Leaf0 buffer  peak/avg .......... 3977.4 KB / 16.5 KB
+  Spine buffer  peak/avg .......... 0.0 KB / 0.0 KB
 ```
 
 Example `rdma-convergence` output (4 senders, 10 Gbps, DCQCN on) shows all flows

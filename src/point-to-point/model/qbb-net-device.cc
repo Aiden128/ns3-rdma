@@ -458,6 +458,7 @@ namespace ns3 {
 		{ //This is not QCN feedback, not NACK, or I am a switch so I don't care
 			if (ipv4h.GetProtocol() != 0xFE) //not PFC
 			{
+				{ FlowIdTag _t; packet->RemovePacketTag(_t); }  // replace if present (multi-hop)
 				packet->AddPacketTag(FlowIdTag(m_ifIndex));
 				if (m_node->GetNodeType() == 0) //NIC
 				{
