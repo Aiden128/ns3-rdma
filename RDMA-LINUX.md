@@ -45,6 +45,7 @@ Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
 | `rdma-incast` | *N* senders → 1 receiver incast; lossless delivery + aggregate goodput | `./waf --run "rdma-incast --senders=8"` |
 | `rdma-fct` | Per-flow Flow Completion Time / throughput / delay via `FlowMonitor` | `./waf --run "rdma-fct --senders=8"` |
 | `rdma-dcqcn-sweep` | ECN-threshold sweep: goodput + FCT + switch buffer occupancy vs (Kmin,Kmax) | `./waf --run "rdma-dcqcn-sweep 2>/dev/null"` |
+| `rdma-mice-elephants` | Short mouse flow injected mid-flight through elephant background load; FCT + goodput | `./waf --run "rdma-mice-elephants 2>/dev/null"` |
 
 Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
 each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
@@ -56,6 +57,23 @@ sender 1 -> rx :5001        5000   5000   16.285   2500.42      2881.1
 sender 2 -> rx :5002        5000   5000   16.296   2498.80      2881.4
 sender 3 -> rx :5003        5000   5000   16.304   2497.55      2881.7
 slowest-flow FCT (incast tail) ... 16.305 ms
+```
+
+Example `rdma-mice-elephants` output (4 elephants + 1 mouse, DCQCN enabled, 10 Gbps)
+shows the mouse completing at near-minimum latency (1.08× overhead) while elephants
+share the link fairly; run with `--qcn=false` to observe elephant fairness degradation:
+
+```
+  flow        tx    rx    FCT(ms)  throughput(Mbps)
+  elephant 0  5000  5000  16.305   2497.4
+  elephant 1  5000  5000  16.285   2500.4
+  elephant 2  5000  5000  16.296   2498.8
+  elephant 3  5000  5000  16.304   2497.5
+  MOUSE       10    10     0.013   6281.5
+  Mouse FCT ............. 0.013 ms
+  Min possible FCT ...... 0.012 ms
+  FCT overhead vs min ... 1.08x
+  Elephant aggregate .... 9994.2 Mbps
 ```
 
 Example `rdma-dcqcn-sweep` output (4 senders, 10 Gbps, 1000 pkts/flow) shows DCQCN
