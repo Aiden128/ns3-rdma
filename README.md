@@ -8,15 +8,39 @@ TIMELY implementation is in "timely" branch and hasn't been merged into the mast
 
 ## Quick Start
 
-### Build
+### Build on Linux (gcc 13, recommended)
+
+See [RDMA-LINUX.md](RDMA-LINUX.md) for full details.  The short version:
+
+```bash
+./waf configure --enable-modules='point-to-point,applications,internet,network,core,mobility,csma,bridge,flow-monitor'
+./waf build
+./waf --run rdma-smoke        # sanity check: prints "RDMA smoke OK"
+```
+
+Verified on gcc 13.3.0 / Python 2.7.  Build the RDMA dependency closure only
+(`--enable-modules`) — building the whole ns-3.17 tree pulls in unrelated
+modules (lte, wimax, …) with their own gcc-13 incompatibilities.
+
+### Self-contained RDMA scenarios (`scratch/`)
+
+No external topology or flow files needed.  Run any of:
+
+```bash
+./waf --run rdma-dcqcn-demo                              # host–switch–host, DCQCN+PFC
+./waf --run "rdma-incast --senders=8" 2>/dev/null        # N:1 incast, lossless delivery
+./waf --run "rdma-fct --senders=4" 2>/dev/null           # per-flow FCT via FlowMonitor
+./waf --run "rdma-dcqcn-sweep 2>/dev/null"               # ECN threshold sweep
+./waf --run "rdma-mice-elephants 2>/dev/null"            # mice + elephants FCT
+```
+
+### Build on Windows (original)
 To compile it out-of-the-box, you need Visual Studio *2015* (not 2013 or 2017). 
 People have successfully built it with *free* version, 
 which can be downloaded [here](https://imagine.microsoft.com/en-us/Catalog/Product/101). 
 Open windows/ns-3-dev/ns-3-dev.sln, just build the whole solution.
 
-If you cannot get a Windows machine or Visual Studio for any reason, you may try building it with the original Makefile. We have done it a while back, but now you probably need to edit a few things in waf to make it work.
-
-### Run
+### Run (Windows)
 The binary will be generated at windows/ns-3-dev/x64/Release/main.exe.
 We include a sample configuration file at windows/ns-3-dev/x64/Release/mix/config.txt
 Execute main.exe in windows/ns-3-dev/x64/Release/:
@@ -86,9 +110,9 @@ among various network stacks. But above are the major ones.
 
 A: This is a Microsoft project. Visual Studio, including the free version, works well.
 
-**Q: Fine. What if I want to run it on Linux, and do not want to spend time changing the build process?**
+**Q: Fine. What if I want to run it on Linux?**
 
-A: You can build it using Visual Studio and run the .exe using WINE. We have tested WINE 1.6.2 and it works well.
+A: It now builds natively on Linux with gcc 13.  See [RDMA-LINUX.md](RDMA-LINUX.md) for the one-line configure command and the list of compatibility fixes.  WINE is no longer needed.
 
 **Q: I don't understand ... (some part of the code or configuration)**
 
