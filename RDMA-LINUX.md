@@ -50,6 +50,7 @@ Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
 | `rdma-convergence` | DCQCN convergence-time: per-flow throughput sampled every 1 ms; reports first time all flows are within 10% of fair share | `./waf --run "rdma-convergence 2>/dev/null"` |
 | `rdma-fat-tree` | 2-leaf / 1-spine multi-hop fabric; 4 cross-rack flows under 4:1 uplink oversubscription; shows leaf buffer build-up and fair DCQCN rate control | `./waf --run "rdma-fat-tree 2>/dev/null"` |
 | `rdma-incast-sweep` | Sweeps incast degree N=1..16; reports aggregate goodput, Jain fairness index, and peak buffer at each N; quantifies DCQCN scalability | `./waf --run "rdma-incast-sweep 2>/dev/null"` |
+| `rdma-pfc-sweep` | Sweeps link delay 1–200 µs; shows peak buffer growing ∝ BDP and identifies the headroom overflow point where drops appear | `./waf --run "rdma-pfc-sweep 2>/dev/null"` |
 
 Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
 each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
