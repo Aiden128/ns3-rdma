@@ -727,7 +727,7 @@ namespace ns3 {
 
 			if (m_ack_interval == 0)
 			{
-				std::cout << "ERROR: shouldn't receive ack\n";
+				std::cerr << "ERROR: shouldn't receive ack\n";
 			}
 			else
 			{

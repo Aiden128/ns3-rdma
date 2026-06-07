@@ -29,6 +29,7 @@ switch / BEgressQueue) produced.
 | `waf-tools/cflags.py` | Drop `-Werror` from default flags — nearly every failure was a benign warning (`format-overflow`, `overloaded-virtual`, `deprecated-copy`) made fatal. |
 | `src/core/model/log.{h,cc}` | `ParameterLogger` no longer derives from `std::ostream`; the base made a temporary match C++11's free `operator<<(ostream&&, const T&)`, ambiguous with the member template under gcc 13. |
 | `examples/*` | Stock examples referencing APIs absent from this fork (`TcpWestwood`, `GnuplotHelper`, `HtWifiMacHelper`, Ipv6 `SetForwarding`, ...) are disabled; not part of the RDMA build. |
+| `src/point-to-point/model/qbb-net-device.cc` | The `"ERROR: shouldn't receive ack"` debug message redirected from `std::cout` to `std::cerr`, so `2>/dev/null` suppresses it as documented. |
 
 No RDMA logic (qbb / broadcom / DCQCN) was modified.
 
@@ -46,6 +47,7 @@ Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
 | `rdma-fct` | Per-flow Flow Completion Time / throughput / delay via `FlowMonitor` | `./waf --run "rdma-fct --senders=8"` |
 | `rdma-dcqcn-sweep` | ECN-threshold sweep: goodput + FCT + switch buffer occupancy vs (Kmin,Kmax) | `./waf --run "rdma-dcqcn-sweep 2>/dev/null"` |
 | `rdma-mice-elephants` | Short mouse flow injected mid-flight through elephant background load; FCT + goodput | `./waf --run "rdma-mice-elephants 2>/dev/null"` |
+| `rdma-convergence` | DCQCN convergence-time: per-flow throughput sampled every 1 ms; reports first time all flows are within 10% of fair share | `./waf --run "rdma-convergence 2>/dev/null"` |
 
 Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
 each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
@@ -74,6 +76,28 @@ share the link fairly; run with `--qcn=false` to observe elephant fairness degra
   Min possible FCT ...... 0.012 ms
   FCT overhead vs min ... 1.08x
   Elephant aggregate .... 9994.2 Mbps
+```
+
+Example `rdma-convergence` output (4 senders, 10 Gbps, DCQCN on) shows all flows
+at fair share within the first 1 ms sample — PFC + DCQCN together achieve near-instant
+convergence in a single-hop fabric; run with `--senders=8` for an 8-flow incast:
+
+```
+==== DCQCN convergence (4 flows, 10Gbps, DCQCN ON) ====
+  Fair share per flow .. 2500.0 Mbps
+  Converged threshold .. within 10.0% of fair share
+  Sample interval ...... 1.0 ms
+
+  t(ms)     flow0(M)    flow1(M)    flow2(M)    flow3(M)    converged
+  -------------------------------------------------------------------
+  101.0     2448.0      2440.0      2440.0      2440.0        YES
+  102.0     2448.0      2456.0      2456.0      2456.0        YES
+  ...
+  109.0     2440.0      2464.0      2472.0      2440.0        YES
+  110.0     1912.0      1904.0      1936.0      1952.0
+  111.0     0.0         0.0         0.0         0.0
+
+  >>> CONVERGED at t=101.0 ms  (1.0 ms after flow start)
 ```
 
 Example `rdma-dcqcn-sweep` output (4 senders, 10 Gbps, 1000 pkts/flow) shows DCQCN

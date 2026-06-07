@@ -35,7 +35,7 @@ using namespace ns3;
 NS_LOG_COMPONENT_DEFINE ("RdmaConvergence");
 
 // ---- per-sample state -------------------------------------------------------
-static const double SAMPLE_MS    = 5.0;    // throughput sampling interval
+static const double SAMPLE_MS    = 1.0;    // throughput sampling interval (ms)
 static const double FAIR_BAND_PCT = 10.0;  // "converged" = all flows within this % of fair share
 
 struct Sample
@@ -76,7 +76,13 @@ TakeSample (void)
     g_convergedAtMs = nowMs;
 
   g_samples.push_back (s);
-  Simulator::Schedule (MilliSeconds (SAMPLE_MS), &TakeSample);
+
+  // Stop sampling once all flows have drained (all zero for one interval).
+  bool allZero = true;
+  for (uint32_t i = 0; i < s.thrptMbps.size (); i++)
+    if (s.thrptMbps[i] > 0.0) { allZero = false; break; }
+  if (!allZero)
+    Simulator::Schedule (MilliSeconds (SAMPLE_MS), &TakeSample);
 }
 
 int
@@ -87,7 +93,7 @@ main (int argc, char *argv[])
   bool        dynamicTh   = true;
   std::string lineRate    = "10Gbps";
   std::string linkDelay   = "2us";
-  uint32_t    pktsPerFlow = 10000;
+  uint32_t    pktsPerFlow = 3000;
   uint32_t    packetSize  = 1000;
   uint32_t    kmin = 20, kmax = 60;
   double      pmax = 0.1;
@@ -153,7 +159,7 @@ main (int argc, char *argv[])
       UdpServerHelper srv (port);
       ApplicationContainer sa = srv.Install (receiver);
       sa.Start (Seconds (0.0));
-      sa.Stop (Seconds (3.0));
+      sa.Stop (Seconds (0.3));
       g_servers.push_back (DynamicCast<UdpServer> (sa.Get (0)));
       g_prevRx.push_back (0);
 
@@ -163,13 +169,13 @@ main (int argc, char *argv[])
       cli.SetAttribute ("PacketSize", UintegerValue (packetSize));
       ApplicationContainer ca = cli.Install (hosts.Get (i));
       ca.Start (Seconds (0.1));   // all flows start together
-      ca.Stop (Seconds (3.0));
+      ca.Stop (Seconds (0.3));
     }
 
-  // First sample at t=0.1+SAMPLE_MS so flows have had one interval to send.
-  Simulator::Schedule (MilliSeconds (100 + SAMPLE_MS), &TakeSample);
+  // First sample at t=101ms (1ms after flows start) to catch the burst transient.
+  Simulator::Schedule (MilliSeconds (101), &TakeSample);
 
-  Simulator::Stop (Seconds (3.5));
+  Simulator::Stop (Seconds (0.3));
   Simulator::Run ();
 
   // ---- report ---------------------------------------------------------------
@@ -194,7 +200,7 @@ main (int argc, char *argv[])
   std::cout << "  " << std::string (10 + senders * 12 + 9, '-') << "\n";
 
   uint32_t printed = 0;
-  for (size_t si = 0; si < g_samples.size () && printed < 20; si++, printed++)
+  for (size_t si = 0; si < g_samples.size () && printed < 30; si++, printed++)
     {
       const Sample &s = g_samples[si];
       std::cout << "  " << std::setw (10) << std::setprecision (1) << s.timeMs;

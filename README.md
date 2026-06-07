@@ -32,6 +32,7 @@ No external topology or flow files needed.  Run any of:
 ./waf --run "rdma-fct --senders=4" 2>/dev/null           # per-flow FCT via FlowMonitor
 ./waf --run "rdma-dcqcn-sweep 2>/dev/null"               # ECN threshold sweep
 ./waf --run "rdma-mice-elephants 2>/dev/null"            # mice + elephants FCT
+./waf --run "rdma-convergence 2>/dev/null"              # DCQCN convergence time
 ```
 
 ### Build on Windows (original)
