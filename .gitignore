@@ -1,0 +1,24 @@
+# waf build system
+build/
+.waf-*
+.lock-waf_*
+.waf3-*
+
+# Python bytecode
+*.pyc
+*.pyo
+
+# waf-generated per-file Python caches
+utils.pyc
+wutils.pyc
+waf-tools/*.pyc
+
+# Editor / OS artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# OMC / oh-my-claudecode state
+.omc/
