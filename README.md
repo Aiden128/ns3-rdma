@@ -34,6 +34,7 @@ No external topology or flow files needed.  Run any of:
 ./waf --run "rdma-mice-elephants 2>/dev/null"            # mice + elephants FCT
 ./waf --run "rdma-convergence 2>/dev/null"              # DCQCN convergence time
 ./waf --run "rdma-fat-tree 2>/dev/null"                 # 2-leaf/1-spine multi-hop fabric
+./waf --run "rdma-incast-sweep 2>/dev/null"             # goodput + Jain fairness vs incast degree
 ```
 
 ### Build on Windows (original)

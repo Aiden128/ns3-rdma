@@ -49,6 +49,7 @@ Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
 | `rdma-mice-elephants` | Short mouse flow injected mid-flight through elephant background load; FCT + goodput | `./waf --run "rdma-mice-elephants 2>/dev/null"` |
 | `rdma-convergence` | DCQCN convergence-time: per-flow throughput sampled every 1 ms; reports first time all flows are within 10% of fair share | `./waf --run "rdma-convergence 2>/dev/null"` |
 | `rdma-fat-tree` | 2-leaf / 1-spine multi-hop fabric; 4 cross-rack flows under 4:1 uplink oversubscription; shows leaf buffer build-up and fair DCQCN rate control | `./waf --run "rdma-fat-tree 2>/dev/null"` |
+| `rdma-incast-sweep` | Sweeps incast degree N=1..16; reports aggregate goodput, Jain fairness index, and peak buffer at each N; quantifies DCQCN scalability | `./waf --run "rdma-incast-sweep 2>/dev/null"` |
 
 Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
 each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
@@ -77,6 +78,20 @@ share the link fairly; run with `--qcn=false` to observe elephant fairness degra
   Min possible FCT ...... 0.012 ms
   FCT overhead vs min ... 1.08x
   Elephant aggregate .... 9994.2 Mbps
+```
+
+Example `rdma-incast-sweep` output (10 Gbps, DCQCN on) shows near-line-rate goodput
+and perfect Jain fairness at every incast degree; peak buffer grows with N:
+
+```
+  N     goodput(Mbps)  fairShare(M)  meanFCT(ms)  Jain(F)   peakBuf(KB)  avgBuf(KB)
+  -------------------------------------------------------------------------------------
+  1     9933.9         10000.0       0.820         1.0000    0.0          0.0
+  2     9965.7         5000.0        1.634         1.0000    947.3        1.3
+  4     9981.6         2500.0        3.264         1.0000    2869.7       8.1
+  8     9994.2         1250.0        6.519         1.0000    4031.2       31.0
+  12    10010.5        833.3         9.763         1.0000    4045.1       53.6
+  16    10024.7        625.0         12.998        1.0000    4095.9       76.0
 ```
 
 Example `rdma-fat-tree` output (4 cross-rack flows, 10 Gbps, DCQCN on) shows fair
