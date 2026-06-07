@@ -44,6 +44,7 @@ Broadcom-switch ECN marking threshold, and accepts `--qcn=false` for comparison.
 | `rdma-dcqcn-demo` | `host0 — switch — host1` link with DCQCN/PFC/ECN; single flow | `./waf --run rdma-dcqcn-demo` |
 | `rdma-incast` | *N* senders → 1 receiver incast; lossless delivery + aggregate goodput | `./waf --run "rdma-incast --senders=8"` |
 | `rdma-fct` | Per-flow Flow Completion Time / throughput / delay via `FlowMonitor` | `./waf --run "rdma-fct --senders=8"` |
+| `rdma-dcqcn-sweep` | ECN-threshold sweep: goodput + FCT + switch buffer occupancy vs (Kmin,Kmax) | `./waf --run "rdma-dcqcn-sweep 2>/dev/null"` |
 
 Example `rdma-fct` output (4 senders, 10 Gbps links) shows DCQCN fair-share —
 each flow holds ~2500 Mbps (= 10 Gbps line rate) with near-identical FCT:
@@ -55,6 +56,19 @@ sender 1 -> rx :5001        5000   5000   16.285   2500.42      2881.1
 sender 2 -> rx :5002        5000   5000   16.296   2498.80      2881.4
 sender 3 -> rx :5003        5000   5000   16.304   2497.55      2881.7
 slowest-flow FCT (incast tail) ... 16.305 ms
+```
+
+Example `rdma-dcqcn-sweep` output (4 senders, 10 Gbps, 1000 pkts/flow) shows DCQCN
+robustness — goodput and FCT are flat across a 16× threshold range; only the
+peak buffer (startup transient) rises slightly at the loosest setting:
+
+```
+  (Kmin,Kmax)   goodput(Mbps) meanFCT(ms)  peakBuf(KB)   avgBuf(KB)   qLat(us)
+  (5,15)        9996.0        3.259        88.7          0.6          72.62
+  (10,30)       9996.0        3.259        88.7          0.6          72.62
+  (20,60)       9996.0        3.259        88.7          0.6          72.62
+  (40,120)      9991.0        3.261        89.6          0.6          73.44
+  (80,240)      9993.5        3.260        92.6          0.6          75.89
 ```
 
 ### Common options
