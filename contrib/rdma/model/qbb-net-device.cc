@@ -1445,6 +1445,21 @@ namespace ns3 {
 		QbbNetDevice::ReceiverCheckSeq(uint32_t seq, uint32_t key)
 	{
 		uint32_t expected = ReceiverNextExpectedSeq[key];
+
+		// L2 ACK/NACK reliability is disabled when m_ack_interval == 0
+		// (attribute "L2AckInterval": "Disable ack if equals to 0.").  In that
+		// mode the fabric is assumed lossless via PFC, so the receiver must emit
+		// NO ACK (0xFC) / NACK (0xFD).  Otherwise the milestone test below fires
+		// on the very first packet (NextExpected 1 > m_milestone_rx 0), producing
+		// bogus ACKs ("shouldn't receive ack") and, on reordering, a NACK that
+		// drains m_sendingBuffer empty -> null Ptr deref in Receive() (~L676).
+		if (m_ack_interval == 0)
+		{
+			if (seq >= expected)
+				ReceiverNextExpectedSeq[key] = seq + 1; // keep tracking, no feedback
+			return 5; // 5 = no ACK / no NACK
+		}
+
 		if (seq == expected)
 		{
 			ReceiverNextExpectedSeq[key] = expected + 1;
